@@ -1,0 +1,254 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum ShiftStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum SwapStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum LeaveType {
+  VACATION
+  SICK
+  PERSONAL
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String   @map("password_hash")
+  role          Role     @default(EMPLOYEE)
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  employee      Employee?
+  sentMessages  Message[] @relation("SentMessages")
+  notifications Notification[]
+  createdShifts Shift[] @relation("CreatedShifts")
+  approvedLeaves Leave[] @relation("ApprovedLeaves")
+
+  @@map("users")
+}
+
+model Employee {
+  id              String   @id @default(uuid())
+  userId          String   @unique @map("user_id")
+  firstName       String   @map("first_name")
+  lastName        String   @map("last_name")
+  position        String
+  skills          String[]
+  hourlyRate      Float?   @map("hourly_rate")
+  phoneNumber     String?  @map("phone_number")
+  address         String?
+  avatar          String?
+  availabilityHours Json?  @map("availability_hours") // JSON structure for weekly availability
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shifts          Shift[]
+  timeEntries     TimeEntry[]
+  leaves          Leave[]
+  swapsFrom       ShiftSwap[] @relation("SwapsFrom")
+  swapsTo         ShiftSwap[] @relation("SwapsTo")
+  shiftApplications ShiftApplication[]
+
+  @@map("employees")
+}
+
+model Site {
+  id          String   @id @default(uuid())
+  name        String
+  address     String
+  locationLat Float?   @map("location_lat")
+  locationLng Float?   @map("location_lng")
+  radius      Float?   // Radius in meters for geofencing
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  shifts      Shift[]
+  timeEntries TimeEntry[]
+
+  @@map("sites")
+}
+
+model Shift {
+  id          String      @id @default(uuid())
+  employeeId  String?     @map("employee_id")
+  siteId      String      @map("site_id")
+  position    String
+  startTime   DateTime    @map("start_time")
+  endTime     DateTime    @map("end_time")
+  isOpen      Boolean     @default(false) @map("is_open") // Open shift that employees can apply to
+  status      ShiftStatus @default(SCHEDULED)
+  notes       String?
+  createdBy   String      @map("created_by")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  employee    Employee?   @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  site        Site        @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  creator     User        @relation("CreatedShifts", fields: [createdBy], references: [id])
+  swaps       ShiftSwap[]
+  timeEntries TimeEntry[]
+  applications ShiftApplication[]
+
+  @@index([employeeId])
+  @@index([siteId])
+  @@index([startTime])
+  @@map("shifts")
+}
+
+model ShiftApplication {
+  id          String   @id @default(uuid())
+  shiftId     String   @map("shift_id")
+  employeeId  String   @map("employee_id")
+  status      SwapStatus @default(PENDING)
+  message     String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  reviewedAt  DateTime? @map("reviewed_at")
+
+  shift       Shift    @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([shiftId, employeeId])
+  @@map("shift_applications")
+}
+
+model ShiftSwap {
+  id             String     @id @default(uuid())
+  shiftId        String     @map("shift_id")
+  fromEmployeeId String     @map("from_employee_id")
+  toEmployeeId   String     @map("to_employee_id")
+  status         SwapStatus @default(PENDING)
+  reason         String?
+  createdAt      DateTime   @default(now()) @map("created_at")
+  reviewedAt     DateTime?  @map("reviewed_at")
+
+  shift          Shift      @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  fromEmployee   Employee   @relation("SwapsFrom", fields: [fromEmployeeId], references: [id], onDelete: Cascade)
+  toEmployee     Employee   @relation("SwapsTo", fields: [toEmployeeId], references: [id], onDelete: Cascade)
+
+  @@map("shift_swaps")
+}
+
+model TimeEntry {
+  id          String    @id @default(uuid())
+  employeeId  String    @map("employee_id")
+  shiftId     String?   @map("shift_id")
+  siteId      String?   @map("site_id")
+  clockIn     DateTime  @map("clock_in")
+  clockOut    DateTime? @map("clock_out")
+  locationLat Float?    @map("location_lat")
+  locationLng Float?    @map("location_lng")
+  totalHours  Float?    @map("total_hours") // Calculated on clock-out
+  notes       String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  employee    Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  shift       Shift?    @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  site        Site?     @relation(fields: [siteId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
+  @@index([clockIn])
+  @@map("time_entries")
+}
+
+model Leave {
+  id          String      @id @default(uuid())
+  employeeId  String      @map("employee_id")
+  type        LeaveType
+  startDate   DateTime    @map("start_date")
+  endDate     DateTime    @map("end_date")
+  status      LeaveStatus @default(PENDING)
+  reason      String?
+  approvedBy  String?     @map("approved_by")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  approvedAt  DateTime?   @map("approved_at")
+
+  employee    Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  approver    User?       @relation("ApprovedLeaves", fields: [approvedBy], references: [id])
+
+  @@index([employeeId])
+  @@index([startDate])
+  @@map("leaves")
+}
+
+model Message {
+  id          String    @id @default(uuid())
+  senderId    String    @map("sender_id")
+  recipientId String?   @map("recipient_id") // Null if group message
+  groupId     String?   @map("group_id")
+  content     String
+  readAt      DateTime? @map("read_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  sender      User      @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  group       Group?    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([senderId])
+  @@index([groupId])
+  @@map("messages")
+}
+
+model Group {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  memberIds   String[] @map("member_ids") // Array of user IDs
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  messages    Message[]
+
+  @@map("groups")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  type      String   // shift_created, shift_updated, swap_requested, etc.
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  metadata  Json?    // Additional data (shift_id, etc.)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+  @@map("notifications")
+}

@@ -48,14 +48,22 @@ Une application complète de gestion de planning, des équipes et du temps de tr
 
 ```
 app-planing-cousu/
-├── backend/              # API NestJS + PostgreSQL
+├── backend/              # API NestJS + PostgreSQL ✅
 │   ├── src/
 │   │   ├── modules/     # Modules fonctionnels
 │   │   ├── common/      # Guards, Decorators
 │   │   └── database/    # Prisma
 │   └── prisma/          # Schema & Migrations
 │
-├── web-client/          # Frontend Web React (à venir)
+├── web-client/          # Frontend Web React ✅
+│   ├── src/
+│   │   ├── components/  # Composants réutilisables
+│   │   ├── pages/       # Pages de l'application
+│   │   ├── services/    # Services API
+│   │   ├── store/       # State management
+│   │   └── types/       # Types TypeScript
+│   └── public/
+│
 ├── mobile-app/          # App Mobile React Native (à venir)
 └── docker-compose.yml   # Configuration Docker
 ```
@@ -324,21 +332,79 @@ NODE_ENV=production
 CORS_ORIGIN=https://your-frontend-url.com
 ```
 
-## 🎨 Frontend (À venir)
+## 🎨 Frontend Web ✅
 
-Le frontend Web et l'application mobile seront développés prochainement avec :
-- **Web**: React + TypeScript + Vite + TailwindCSS
-- **Mobile**: React Native + TypeScript
+Le frontend Web est maintenant **implémenté et fonctionnel** !
+
+### Stack Technique
+- **React 18** + TypeScript
+- **Vite** - Build tool ultra-rapide
+- **TailwindCSS** - Styling moderne et responsive
+- **React Router** - Navigation
+- **Zustand** - State management
+- **Axios** - HTTP client
+- **React Hook Form** - Gestion des formulaires
+- **Date-fns** - Manipulation de dates
+- **Lucide React** - Icônes
+- **React Hot Toast** - Notifications
+
+### Fonctionnalités Implémentées
+
+✅ **Authentification**
+- Connexion et inscription
+- Gestion de session avec JWT
+- Routes protégées
+
+✅ **Dashboard**
+- Vue d'ensemble de l'activité
+- Statistiques (shifts, heures, congés)
+- Prochains shifts et activité récente
+
+✅ **Gestion des Employés**
+- Liste et recherche d'employés
+- CRUD complet (Admin/Manager)
+- Affichage des compétences et informations
+
+✅ **Planning**
+- Vue hebdomadaire interactive
+- Navigation entre les semaines
+- Affichage des shifts par jour
+- Distinction shifts ouverts/assignés
+
+✅ **Pointage**
+- Pointage entrée/sortie
+- Détection de géolocalisation
+- Statut en temps réel
+- Historique des pointages
+
+✅ **Congés & Absences**
+- Demande de congés
+- Différents types (Vacances, Maladie, Personnel)
+- Approbation/Rejet (Manager/Admin)
+- Historique et statuts
+
+### Démarrage du Frontend
+
+```bash
+cd web-client
+npm install
+cp .env.example .env
+npm run dev
+```
+
+L'application sera accessible sur `http://localhost:5173`
+
+Voir le [README du frontend](web-client/README.md) pour plus de détails.
 
 ## 📝 TODO
 
-- [ ] Frontend Web React
-  - [ ] Pages d'authentification
-  - [ ] Dashboard
-  - [ ] Gestion des employés
-  - [ ] Calendrier de planning
-  - [ ] Pointage
-  - [ ] Gestion des congés
+- [x] Frontend Web React ✅
+  - [x] Pages d'authentification
+  - [x] Dashboard
+  - [x] Gestion des employés
+  - [x] Calendrier de planning
+  - [x] Pointage
+  - [x] Gestion des congés
 
 - [ ] Application Mobile
   - [ ] Écrans d'authentification
@@ -348,10 +414,13 @@ Le frontend Web et l'application mobile seront développés prochainement avec :
   - [ ] Notifications push
 
 - [ ] Fonctionnalités avancées
+  - [ ] Messagerie en temps réel (WebSocket)
+  - [ ] Rapports et analytics
   - [ ] Import/Export Excel amélioré
   - [ ] Templates de planning
   - [ ] Gestion multi-sites avancée
-  - [ ] Analytics et tableaux de bord
+  - [ ] Mode sombre
+  - [ ] Notifications push Web
 
 ## 🤝 Contribution
 
